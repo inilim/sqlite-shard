@@ -7,6 +7,9 @@ namespace Inilim\SqliteShard;
 use Inilim\IPDO\IPDOSQLite;
 use Inilim\SqliteShard\Registry;
 
+/**
+ * @api
+ */
 class Shard
 {
     protected(set) ?string $ownerToken = null;

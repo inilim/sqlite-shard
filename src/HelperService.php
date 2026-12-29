@@ -12,6 +12,9 @@ use Inilim\Tool\Path;
 use Inilim\Tool\VD;
 use Symfony\Component\Finder\Finder;
 
+/**
+ * @api
+ */
 final class HelperService
 {
     protected static \Closure $fnGetRegIPDO;

@@ -10,6 +10,9 @@ use Inilim\Tool\Assert;
 use Inilim\Tool\Obj;
 use Inilim\Tool\Path;
 
+/**
+ * @api
+ */
 class CreateConfig
 {
     public readonly string $baseDir;
