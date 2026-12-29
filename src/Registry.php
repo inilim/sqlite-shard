@@ -8,16 +8,18 @@ use Inilim\IPDO\Exception\IPDOException;
 use Inilim\IPDO\IPDO;
 use Inilim\IPDO\IPDOSQLite;
 use Inilim\SqliteShard\CreateConfig;
+use Inilim\SqliteShard\Exception\RegistryInvalidException;
+use Inilim\SqliteShard\Exception\RegistryNameExistsException;
+use Inilim\SqliteShard\Exception\RegistryVersionMismatchException;
+use Inilim\SqliteShard\Exception\ShardNotFoundException;
+use Inilim\SqliteShard\Exception\ShardNotFreeException;
+use Inilim\SqliteShard\Exception\ShardNotRentException;
+use Inilim\SqliteShard\Exception\ShardRentLostException;
+use Inilim\SqliteShard\Exception\ShardsCreationLockedException;
 use Inilim\SqliteShard\HelperService;
 use Inilim\SqliteShard\Kv;
-use Inilim\SqliteShard\RegistryInvalidException;
-use Inilim\SqliteShard\RegistryNameExistsException;
-use Inilim\SqliteShard\RegistryVersionMismatchException;
+use Inilim\SqliteShard\RegistryCreate;
 use Inilim\SqliteShard\Shard;
-use Inilim\SqliteShard\ShardNotFoundException;
-use Inilim\SqliteShard\ShardNotFreeException;
-use Inilim\SqliteShard\ShardRentLostException;
-use Inilim\SqliteShard\ShardsCreationLockedException;
 use Inilim\Tool\Assert;
 use Inilim\Tool\File;
 use Inilim\Tool\FS;
@@ -44,7 +46,7 @@ class Registry
     ) {
         $this->baseDir = Path::normalize(\dirname($ipdo->getMainFile(), 1));
         $this->kv = null === $kv
-            ? \DI(Kv::class, [$ipdo])
+            ? \DIClass(Kv::class, [$ipdo])
             : $kv;
     }
 
@@ -115,7 +117,7 @@ class Registry
                 $shardId = ID::uuidv4();
                 $files[$shardId] = $ptf = $this->createShardPtf($shardId);
                 File::put($ptf, '');
-                $ipdoShard = \DI(IPDOSQLite::class, [$ptf]);
+                $ipdoShard = \DIClass(IPDOSQLite::class, [$ptf]);
                 try {
                     foreach ($sqls as $sql) {
                         $ipdoShard->exec($sql);
@@ -289,7 +291,7 @@ class Registry
     function getIPDOByShard(Shard $shard): IPDOSQLite
     {
         $this->checkShard($shard);
-        return \DI(IPDOSQLite::class, [$this->createShardPtf($shard)]);
+        return \DIClass(IPDOSQLite::class, [$this->createShardPtf($shard)]);
     }
 
     /**
@@ -436,7 +438,7 @@ class Registry
     function getAllShardAsIPDO(): \Generator
     {
         foreach ($this->getAllShardAsPtf() as $shardId => $ptf) {
-            yield $shardId => \DI(IPDOSQLite::class, [$ptf]);
+            yield $shardId => \DIClass(IPDOSQLite::class, [$ptf]);
         }
     }
 
@@ -487,11 +489,11 @@ class Registry
 
     static function discover(string $baseDir, string $name): ?Registry
     {
-        $ptf = \DI(HelperService::class)->findRegFile($baseDir, $name);
+        $ptf = \DIClass(HelperService::class)->findRegFile($baseDir, $name);
         if (null === $ptf) {
             return null;
         }
-        $ipdo = \DI(IPDOSQLite::class, [$ptf]);
+        $ipdo = \DIClass(IPDOSQLite::class, [$ptf]);
 
         // INFO проверка таблиц
         $missingTables = [];
@@ -512,7 +514,7 @@ class Registry
             ));
         }
 
-        $kv = \DI(Kv::class, [$ipdo]);
+        $kv = \DIClass(Kv::class, [$ipdo]);
 
         // INFO Проверка версии регистра
         $regVer = $kv->getInt('version');
@@ -553,73 +555,13 @@ class Registry
         if (null !== $reg) {
             throw new RegistryNameExistsException($reg->getName());
         }
-        return self::_create($config);
-    }
-
-    static protected function _create(CreateConfig $config): Registry
-    {
-        $files = [];
-        try {
-
-            // INFO callback для очищения переменных, они не очищаются если выбросится исключение, тем самым файлы не удалятся
-            [$ipdoReg, $kv] = (static function (CreateConfig $config, int $version, array &$files): array {
-                $ptf = $config->ptfRegistry;
-                $time = \time();
-                File::put($ptf, '');
-                $files[] = $ptf;
-                $ipdoReg = \DI(IPDOSQLite::class, [$ptf]);
-                foreach (
-                    [
-                        'CREATE TABLE kv (k TEXT PRIMARY KEY NOT NULL, v TEXT NOT NULL)',
-                        'CREATE TABLE shards (id TEXT PRIMARY KEY NOT NULL, schema_version INTEGER NOT NULL, active INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, owner_token TEXT)',
-                    ] as $sql
-                ) {
-                    $ipdoReg->exec($sql);
-                }
-
-                $kv = \DI(Kv::class, [$ipdoReg]);
-                // TODO registry_creation_completed - для подтверждения что реестр создан полноценно | ???
-                foreach (
-                    [
-                        'version'      => $version,
-                        'shards_creation_lock' => null,
-                        'name'         => $config->name,
-                        'schema_sql'   => $config->schemaSql,
-                        'rent_timeout' => $config->rentTimeout,
-                        'min_shards'   => $config->minShards,
-                        'created_at'   => $time,
-                    ] as $key => $value
-                ) {
-                    $kv->set($key, $value);
-                }
-
-                // INFO При больших количествах воркеров, производительность в реестр может упиратся.
-                // TODO стоит сделать этот режим опциональным?
-                $ipdoReg->setJournalMode('wal');
-
-                return [$ipdoReg, $kv];
-            })($config, self::VERSION, $files);
-
-            /** @var IPDOSQLite $ipdoReg */
-            /** @var Kv $kv */
-            $files = [];
-
-            $registry = new self(ipdo: $ipdoReg, kv: $kv);
-            $registry->createNewShards($config->minShards);
-
-            return $registry;
-        } catch (\Throwable $e) {
-            if ([] !== $files) {
-                FS::unlink_m2($files);
-            }
-            throw $e;
-        }
+        return \DIClass(RegistryCreate::class)->create($config);
     }
 
     static function createOrDiscover(CreateConfig $config): Registry
     {
         $reg = self::discoverFromCreateConfig($config);
-        return null === $reg ? self::_create($config) : $reg;
+        return null === $reg ? \DIClass(RegistryCreate::class)->create($config) : $reg;
     }
 
     // PROTECTED

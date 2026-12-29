@@ -59,7 +59,7 @@ class Shard
     }
 
     /**
-     * @throws \Inilim\SqliteShard\ShardRentLostException
+     * @throws \Inilim\SqliteShard\Exception\ShardRentLostException
      */
     function heartbeat(): self
     {
@@ -68,7 +68,7 @@ class Shard
     }
 
     /**
-     * @throws \Inilim\SqliteShard\ShardRentLostException
+     * @throws \Inilim\SqliteShard\Exception\ShardRentLostException
      */
     function heartbeat_m2(): self
     {

@@ -6,7 +6,7 @@ namespace Inilim\SqliteShard;
 
 use Inilim\IPDO\IPDO;
 use Inilim\IPDO\IPDOSQLite;
-use Inilim\SqliteShard\KeyNotFoundKvException;
+use Inilim\SqliteShard\Exception\KeyNotFoundKvException;
 use Inilim\Tool\Obj;
 
 /**
