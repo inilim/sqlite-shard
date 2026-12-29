@@ -7,7 +7,7 @@ namespace Inilim\Test\Registry;
 use Inilim\IPDO\IPDOSQLite;
 use Inilim\SqliteShard\CreateConfig;
 use Inilim\SqliteShard\Registry;
-use Inilim\SqliteShard\ShardRentLostException;
+use Inilim\SqliteShard\ShardNotRentException;
 use Inilim\Test\TestCase;
 
 /**
@@ -284,8 +284,8 @@ final class SetMinSecHeartbeatTest extends TestCase
 
     // Кейс 12: очень большое значение (PHP_INT_MAX) принимается: для свежего
     // активного шарда heartbeat_m2 выбирает ветку продления (left > 0 и
-    // <= PHP_INT_MAX), а для свободного шарда по-прежнему выбрасывается
-    // ShardRentLostException.
+    // <= PHP_INT_MAX), а для свободного шарда (нет owner_token) выбрасывается
+    // ShardNotRentException.
     public function testPhpIntMaxAccepted(): void
     {
         $reg = $this->registerRegistry(Registry::create(
@@ -306,7 +306,7 @@ final class SetMinSecHeartbeatTest extends TestCase
         self::assertGreaterThanOrEqual(28, $reg->leftTimeUntilRelease($shard));
         self::assertLessThanOrEqual(30, $reg->leftTimeUntilRelease($shard));
 
-        // свободный шард (active=0): left == -1 → исключение
+        // свободный шард (нет owner_token) → ShardNotRentException
         $freeShard = null;
         foreach ($reg->getAllShards() as $s) {
             if ($reg->isFree($s)) {
@@ -316,7 +316,7 @@ final class SetMinSecHeartbeatTest extends TestCase
         }
         self::assertNotNull($freeShard);
 
-        $this->expectException(ShardRentLostException::class);
+        $this->expectException(ShardNotRentException::class);
         $reg->heartbeat_m2($freeShard);
     }
 

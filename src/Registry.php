@@ -219,36 +219,19 @@ class Registry
             return $this;
         }
 
-        $time = \time();
-        $threshold = $time - $this->kv->getInt('rent_timeout');
-        $ownerToken = ID::uuidv4();
-
-        $record = $this->ipdo->execBusyRetry(
-            'UPDATE shards SET active = 1, updated_at = {time}, owner_token = {token} WHERE id IN (
-                SELECT id FROM shards WHERE id = {id} AND (active = 0 OR updated_at <= {threshold})
-            ) RETURNING id',
-            [
-                'id' => $shard->id,
-                'token' => $ownerToken,
-                'time' => $time,
-                'threshold' => $threshold,
-            ],
-            IPDO::FETCH_ONCE_NUM
-        );
-
-        if ([] === $record) {
-            throw new ShardNotFreeException($shard->id);
-        }
-
-        $this->setOwnerTokenToShard($shard, $ownerToken);
+        $this->acquireShard($shard);
 
         return $this;
     }
 
+    /**
+     * @throws ShardNotFoundException
+     */
     function tryRent(Shard $shard): bool
     {
         try {
-            $this->rent($shard);
+            $this->checkShard($shard);
+            $this->acquireShard($shard);
             return true;
         } catch (ShardNotFreeException) {
             return false;
@@ -549,7 +532,10 @@ class Registry
             ));
         }
 
-        return new self(ipdo: $ipdo, kv: $kv);
+        $registry = new self(ipdo: $ipdo, kv: $kv);
+        $registry->ensureMinShards();
+
+        return $registry;
     }
 
     static function discoverFromCreateConfig(CreateConfig $config): ?Registry
@@ -688,6 +674,35 @@ class Registry
         }
 
         (self::$setOwnerTokenToShard)($shard, $ownerToken);
+    }
+
+    /**
+     * @throws ShardNotFreeException
+     */
+    protected function acquireShard(Shard $shard): void
+    {
+        $time = \time();
+        $threshold = $time - $this->kv->getInt('rent_timeout');
+        $ownerToken = ID::uuidv4();
+
+        $record = $this->ipdo->execBusyRetry(
+            'UPDATE shards SET active = 1, updated_at = {time}, owner_token = {token} WHERE id IN (
+                SELECT id FROM shards WHERE id = {id} AND (active = 0 OR updated_at <= {threshold})
+            ) RETURNING id',
+            [
+                'id' => $shard->id,
+                'token' => $ownerToken,
+                'time' => $time,
+                'threshold' => $threshold,
+            ],
+            IPDO::FETCH_ONCE_NUM
+        );
+
+        if ([] === $record) {
+            throw new ShardNotFreeException($shard->id);
+        }
+
+        $this->setOwnerTokenToShard($shard, $ownerToken);
     }
 
     /**

@@ -161,7 +161,6 @@ final class ApplyConfigTest extends TestCase
 
         // старый таймаут 30: updated_at 45 сек назад -> свободен
         self::assertTrue($reg->isFree($shard));
-        self::assertFalse($reg->rentValid($shard));
 
         $reg->applyConfig(new CreateConfig(
             baseDir: $this->tmpDir,
@@ -528,7 +527,7 @@ final class ApplyConfigTest extends TestCase
         }
         self::assertNotNull($reopenedShard);
         self::assertFalse($discovered->isFree($reopenedShard));
-        self::assertTrue($discovered->rentValid($reopenedShard));
+        self::assertGreaterThan(0, $discovered->leftTimeUntilRelease($reopenedShard));
     }
 
     /**

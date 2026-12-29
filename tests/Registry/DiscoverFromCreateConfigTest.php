@@ -324,7 +324,7 @@ final class DiscoverFromCreateConfigTest extends TestCase
             }
         }
         self::assertNotNull($reopened);
-        self::assertTrue($result->rentValid($reopened));
+        self::assertGreaterThan(0, $result->leftTimeUntilRelease($reopened));
         self::assertFalse($result->isFree($reopened));
     }
 

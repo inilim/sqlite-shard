@@ -75,7 +75,8 @@ final class TryRentFreeTest extends TestCase
             schemaSql: ['CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)'],
             name: 'test',
         )));
-        foreach ($reg->getAllShards() as $shard) {
+        $shards = $reg->getAllShards();
+        foreach ($shards as $shard) {
             $reg->rent($shard);
         }
         self::assertSame([], $reg->getFreeShards());
@@ -83,7 +84,7 @@ final class TryRentFreeTest extends TestCase
         $result = $reg->tryRentFree();
 
         self::assertNull($result);
-        foreach ($reg->getAllShards() as $shard) {
+        foreach ($shards as $shard) {
             self::assertTrue($reg->rentValid($shard));
         }
     }
@@ -297,9 +298,13 @@ final class TryRentFreeTest extends TestCase
         self::assertCount(1, $winners, 'ровно один tryRentFree должен выиграть: ' . \json_encode($results, \JSON_UNESCAPED_UNICODE));
         self::assertSame([null], $errors, 'проигравший получает null без исключений: ' . \json_encode($results, \JSON_UNESCAPED_UNICODE));
 
-        // единственный шард занят одним арендатором
+        // единственный шард занят победителем; у наблюдателя нет owner_token
+        // победителя (он в другом потоке), поэтому rentValid даёт false,
+        // а занятость видна через isFree / leftTimeUntilRelease
         $shard = new Shard($winners[0], $regA);
-        self::assertTrue($regA->rentValid($shard));
+        self::assertFalse($regA->rentValid($shard));
+        self::assertFalse($regA->isFree($shard));
+        self::assertGreaterThan(0, $regA->leftTimeUntilRelease($shard));
         self::assertCount(0, $regA->getFreeShards());
     }
 

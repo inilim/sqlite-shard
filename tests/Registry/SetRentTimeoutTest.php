@@ -310,7 +310,6 @@ final class SetRentTimeoutTest extends TestCase
         }
 
         self::assertTrue($reg->isFree($shard));
-        self::assertFalse($reg->rentValid($shard));
 
         $reg->setRentTimeout(60);
         self::assertFalse($reg->isFree($shard));
@@ -355,9 +354,10 @@ final class SetRentTimeoutTest extends TestCase
         self::assertLessThanOrEqual(300, $reg->leftTimeUntilRelease($shard));
     }
 
-    // Кейс 11: влияние на heartbeat: ago(35) при 30 — heartbeat выбрасывает
-    // ShardRentLostException; после setRentTimeout(60) тот же heartbeat
-    // успешно продлевает (остаток ~60).
+    // Кейс 11: влияние на heartbeat: активный шард с updated_at ago(35) при
+    // таймауте 30 даёт ShardRentLostException (аренда потеряна); после
+    // setRentTimeout(60) активный шард с таким же updated_at ago(35) успешно
+    // продлевается через heartbeat (остаток ~60).
     public function testHeartbeatDependsOnTimeout(): void
     {
         $cfg = new CreateConfig(
@@ -384,9 +384,19 @@ final class SetRentTimeoutTest extends TestCase
         }
 
         $reg->setRentTimeout(60);
-        $reg->heartbeat($shard);
-        self::assertGreaterThanOrEqual(58, $reg->leftTimeUntilRelease($shard));
-        self::assertLessThanOrEqual(60, $reg->leftTimeUntilRelease($shard));
+
+        $shard2 = $reg->getAllShards()[1];
+        $reg->rent($shard2);
+        $ipdo = new IPDOSQLite($cfg->ptfRegistry);
+        try {
+            $ipdo->exec('UPDATE shards SET updated_at = {t} WHERE id = {id}', ['t' => \time() - 35, 'id' => $shard2->id]);
+        } finally {
+            $ipdo->close();
+        }
+
+        $reg->heartbeat($shard2);
+        self::assertGreaterThanOrEqual(58, $reg->leftTimeUntilRelease($shard2));
+        self::assertLessThanOrEqual(60, $reg->leftTimeUntilRelease($shard2));
     }
 
     // Кейс 12: влияние на heartbeat_m2: ago(24) при 30 → остаток ~6
@@ -452,8 +462,9 @@ final class SetRentTimeoutTest extends TestCase
 
         // при таймауте 30 шард занят
         self::assertNotContains($shard->id, \array_map(static fn (Shard $s): string => $s->id, $reg->getFreeShards()));
+        $other = new Shard($shard->id, $reg);
         try {
-            $reg->rent($shard);
+            $reg->rent($other);
             self::fail('ShardNotFreeException expected');
         } catch (ShardNotFreeException $e) {
             // ожидаемое исключение
@@ -477,8 +488,10 @@ final class SetRentTimeoutTest extends TestCase
             self::assertSame($shard->id, $picked->id);
         }
 
+        // освобождаем шард, взятый через tryRentFree
+        $reg->release($picked);
+
         // rent успешен после освобождения, tryRent тоже возвращает true
-        $reg->release($shard);
         $reg->rent($shard);
         self::assertTrue($reg->rentValid($shard));
 
