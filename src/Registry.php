@@ -25,6 +25,9 @@ use Inilim\Tool\ID;
 use Inilim\Tool\Obj;
 use Inilim\Tool\Path;
 
+/**
+ * @api
+ */
 class Registry
 {
     const VERSION = 1;
@@ -277,6 +280,26 @@ class Registry
             return $this->rentFree();
         } catch (ShardNotFreeException) {
             return null;
+        }
+    }
+
+    /**
+     * @template T
+     * @param callable(Shard,Registry):T $callback
+     * @param mixed ...$args
+     * @return T
+     *
+     * @throws ShardNotFreeException
+     * @throws \Throwable
+     */
+    function withRent(callable $callback, mixed ...$args): mixed
+    {
+        $shard = $this->rentFree();
+
+        try {
+            return $callback($shard, $this, ...$args);
+        } finally {
+            $this->release($shard);
         }
     }
 

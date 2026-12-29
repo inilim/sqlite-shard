@@ -25,6 +25,6 @@
 
 ## Публичные методы, которые нужно покрыть
 
-- `setMinSecHeartbeat`, `setRentTimeout`, `setMinShards`, `applyConfig`, `getName`, `createNewShards`, `createNewShard`, `getAllShards`, `getCountShards`, `getFreeShards`, `existsShard`, `isFree`, `rent`, `tryRent`, `rentFree`, `tryRentFree`, `getIPDOByShard`, `release`, `leftTimeUntilRelease`, `rentValid`, `heartbeat`, `heartbeat_m2`, `getAllShardAsIPDO`, `getAllShardAsPtf`, `discover`, `discoverFromCreateConfig`, `create`, `createOrDiscover`
+- `setMinSecHeartbeat`, `setRentTimeout`, `setMinShards`, `applyConfig`, `getName`, `createNewShards`, `createNewShard`, `getAllShards`, `getCountShards`, `getFreeShards`, `existsShard`, `isFree`, `rent`, `tryRent`, `rentFree`, `tryRentFree`, `withRent`, `getIPDOByShard`, `release`, `leftTimeUntilRelease`, `rentValid`, `heartbeat`, `heartbeat_m2`, `getAllShardAsIPDO`, `getAllShardAsPtf`, `discover`, `discoverFromCreateConfig`, `create`, `createOrDiscover`
 
 Конструктор и защищённые методы в область тестирования не входят.

@@ -150,6 +150,35 @@ if (null === $shard) {
 }
 ```
 
+### Аренда шарда на время callback (`withRent`)
+
+Метод `withRent()` сам берёт свободный шард, вызывает callback, передавая ему выбранный `Shard`, текущий `Registry` и пользовательские аргументы, а затем освобождает шард. Результат callback возвращается из `withRent()`. Освобождение выполняется и при исключении в callback.
+
+```php
+use Inilim\SqliteShard\Registry;
+use Inilim\SqliteShard\Shard;
+
+$result = $registry->withRent(
+    static function (Shard $shard, Registry $registry, string $name): int {
+        $ipdo = $shard->getIPDO();
+
+        try {
+            $ipdo->exec(
+                'INSERT INTO items (name) VALUES ({name})',
+                ['name' => $name]
+            );
+
+            return $ipdo->getLastInsertID();
+        } finally {
+            $ipdo->close();
+        }
+    },
+    'Пример',
+);
+```
+
+Если свободных шардов нет, выбрасывается `ShardNotFreeException`. Если callback выбрасывает исключение, шард всё равно освобождается, а исключение пробрасывается наружу.
+
 ### Продление аренды
 
 Для длительных операций аренду нужно продлевать.
@@ -316,6 +345,7 @@ rent(Shard $shard): self
 tryRent(Shard $shard): bool
 rentFree(): Shard
 tryRentFree(): ?Shard
+withRent(callable $callback, mixed ...$args): mixed
 
 getIPDOByShard(Shard $shard): IPDOSQLite
 ptf(Shard $shard): string
@@ -400,6 +430,7 @@ try {
 ## Рекомендации
 
 - Всегда освобождайте шард через `release()` в `finally`, чтобы не держать аренду дольше необходимого.
+- Для коротких операций с шардом используйте `withRent()`: метод освободит аренду даже при исключении в callback.
 - Для длительных операций регулярно продлевайте аренду через `heartbeat()` или `heartbeat_m2()`.
 - Если свободных шардов может не быть, используйте `tryRentFree()` вместо `rentFree()`.
 - Каталог `baseDir` должен существовать и быть доступным для записи.
