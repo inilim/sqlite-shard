@@ -7,8 +7,8 @@ namespace Inilim\Test\Registry;
 use Inilim\IPDO\IPDOSQLite;
 use Inilim\SqliteShard\CreateConfig;
 use Inilim\SqliteShard\Registry;
-use Inilim\SqliteShard\RegistryInvalidException;
-use Inilim\SqliteShard\RegistryVersionMismatchException;
+use Inilim\SqliteShard\Exception\RegistryInvalidException;
+use Inilim\SqliteShard\Exception\RegistryVersionMismatchException;
 use Inilim\SqliteShard\Shard;
 use Inilim\Test\TestCase;
 

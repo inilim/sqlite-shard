@@ -8,8 +8,8 @@ use Inilim\IPDO\IPDOSQLite;
 use Inilim\SqliteShard\CreateConfig;
 use Inilim\SqliteShard\Registry;
 use Inilim\SqliteShard\Shard;
-use Inilim\SqliteShard\ShardNotFreeException;
-use Inilim\SqliteShard\ShardRentLostException;
+use Inilim\SqliteShard\Exception\ShardNotFreeException;
+use Inilim\SqliteShard\Exception\ShardRentLostException;
 use Inilim\Test\TestCase;
 
 /**
@@ -461,7 +461,7 @@ final class SetRentTimeoutTest extends TestCase
         }
 
         // при таймауте 30 шард занят
-        self::assertNotContains($shard->id, \array_map(static fn (Shard $s): string => $s->id, $reg->getFreeShards()));
+        self::assertNotContains($shard->id, \array_map(static fn(Shard $s): string => $s->id, $reg->getFreeShards()));
         $other = new Shard($shard->id, $reg);
         try {
             $reg->rent($other);
@@ -474,7 +474,7 @@ final class SetRentTimeoutTest extends TestCase
 
         // после setRentTimeout(10) шард свободен
         $reg->setRentTimeout(10);
-        self::assertContains($shard->id, \array_map(static fn (Shard $s): string => $s->id, $reg->getFreeShards()));
+        self::assertContains($shard->id, \array_map(static fn(Shard $s): string => $s->id, $reg->getFreeShards()));
         self::assertTrue($reg->isFree($shard));
 
         // tryRentFree/rentFree может взять наш шард

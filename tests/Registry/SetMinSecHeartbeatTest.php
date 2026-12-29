@@ -7,7 +7,7 @@ namespace Inilim\Test\Registry;
 use Inilim\IPDO\IPDOSQLite;
 use Inilim\SqliteShard\CreateConfig;
 use Inilim\SqliteShard\Registry;
-use Inilim\SqliteShard\ShardNotRentException;
+use Inilim\SqliteShard\Exception\ShardNotRentException;
 use Inilim\Test\TestCase;
 
 /**

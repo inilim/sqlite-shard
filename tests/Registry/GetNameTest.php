@@ -6,7 +6,7 @@ namespace Inilim\Test\Registry;
 
 use Inilim\IPDO\IPDOSQLite;
 use Inilim\SqliteShard\CreateConfig;
-use Inilim\SqliteShard\KeyNotFoundKvException;
+use Inilim\SqliteShard\Exception\KeyNotFoundKvException;
 use Inilim\SqliteShard\Registry;
 use Inilim\Test\TestCase;
 

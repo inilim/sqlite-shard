@@ -8,9 +8,9 @@ use Inilim\IPDO\IPDOSQLite;
 use Inilim\SqliteShard\CreateConfig;
 use Inilim\SqliteShard\Registry;
 use Inilim\SqliteShard\Shard;
-use Inilim\SqliteShard\ShardNotFoundException;
-use Inilim\SqliteShard\ShardNotRentException;
-use Inilim\SqliteShard\ShardRentLostException;
+use Inilim\SqliteShard\Exception\ShardNotFoundException;
+use Inilim\SqliteShard\Exception\ShardNotRentException;
+use Inilim\SqliteShard\Exception\ShardRentLostException;
 use Inilim\Test\TestCase;
 
 /**

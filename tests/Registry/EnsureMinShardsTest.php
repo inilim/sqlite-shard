@@ -7,7 +7,7 @@ namespace Inilim\Test\Registry;
 use Inilim\SqliteShard\CreateConfig;
 use Inilim\SqliteShard\Registry;
 use Inilim\SqliteShard\Shard;
-use Inilim\SqliteShard\ShardsCreationLockedException;
+use Inilim\SqliteShard\Exception\ShardsCreationLockedException;
 use Inilim\Test\TestCase;
 
 /**

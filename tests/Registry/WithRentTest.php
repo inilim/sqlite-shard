@@ -8,7 +8,7 @@ use Inilim\IPDO\IPDOSQLite;
 use Inilim\SqliteShard\CreateConfig;
 use Inilim\SqliteShard\Registry;
 use Inilim\SqliteShard\Shard;
-use Inilim\SqliteShard\ShardNotFreeException;
+use Inilim\SqliteShard\Exception\ShardNotFreeException;
 use Inilim\Test\TestCase;
 
 /**
@@ -31,7 +31,7 @@ final class WithRentTest extends TestCase
             name: 'test',
             minShards: 5,
         )));
-        $freeBefore = \array_map(static fn (Shard $shard): string => $shard->id, $reg->getFreeShards());
+        $freeBefore = \array_map(static fn(Shard $shard): string => $shard->id, $reg->getFreeShards());
         self::assertCount(5, $freeBefore);
 
         $seenShard = null;
@@ -113,7 +113,7 @@ final class WithRentTest extends TestCase
         )));
 
         foreach ([null, false, 0, '', []] as $expected) {
-            $actual = $reg->withRent(static fn (Shard $shard, Registry $registry) => $expected);
+            $actual = $reg->withRent(static fn(Shard $shard, Registry $registry) => $expected);
             self::assertSame($expected, $actual);
             self::assertCount(5, $reg->getFreeShards());
         }
@@ -590,7 +590,7 @@ final class WithRentTest extends TestCase
         $filesBefore = \glob($this->tmpDir . '/*.sqlite') ?: [];
         \sort($filesBefore);
 
-        $result = $reg->withRent(static fn (Shard $shard, Registry $registry): string => 'done');
+        $result = $reg->withRent(static fn(Shard $shard, Registry $registry): string => 'done');
 
         self::assertSame('done', $result);
         self::assertSame(3, $reg->getCountShards());
@@ -612,7 +612,7 @@ final class WithRentTest extends TestCase
             minShards: 2,
         )));
 
-        $freeBefore = \array_map(static fn (Shard $shard): string => $shard->id, $reg->getFreeShards());
+        $freeBefore = \array_map(static fn(Shard $shard): string => $shard->id, $reg->getFreeShards());
         self::assertCount(2, $freeBefore);
 
         foreach (['__definitely_not_callable__', 123, null, []] as $bad) {
@@ -623,7 +623,7 @@ final class WithRentTest extends TestCase
             }
         }
 
-        $freeAfter = \array_map(static fn (Shard $shard): string => $shard->id, $reg->getFreeShards());
+        $freeAfter = \array_map(static fn(Shard $shard): string => $shard->id, $reg->getFreeShards());
         \sort($freeBefore);
         \sort($freeAfter);
         self::assertSame($freeBefore, $freeAfter);

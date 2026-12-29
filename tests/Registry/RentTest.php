@@ -10,9 +10,9 @@ use Inilim\Parallel\Task;
 use Inilim\SqliteShard\CreateConfig;
 use Inilim\SqliteShard\Registry;
 use Inilim\SqliteShard\Shard;
-use Inilim\SqliteShard\ShardNotFoundException;
-use Inilim\SqliteShard\ShardNotFreeException;
-use Inilim\SqliteShard\ShardRentLostException;
+use Inilim\SqliteShard\Exception\ShardNotFoundException;
+use Inilim\SqliteShard\Exception\ShardNotFreeException;
+use Inilim\SqliteShard\Exception\ShardRentLostException;
 use Inilim\Test\TestCase;
 use Inilim\Tool\Path;
 
