@@ -39,6 +39,7 @@ rent(Shard $shard): self
 tryRent(Shard $shard): bool
 rentFree(): Shard
 tryRentFree(): ?Shard
+withRent(callable $callback, mixed ...$args): mixed
 getIPDOByShard(Shard $shard): IPDOSQLite
 release(Shard $shard): self
 ptf(Shard $shard): string
