@@ -516,6 +516,18 @@ class Registry
 
         $kv = \DIClass(Kv::class, [$ipdo]);
 
+        // INFO Проверка, что создание реестра было завершено
+        if (true !== $kv->find('registry_creation_completed')) {
+            $ipdo->close();
+            throw new RegistryInvalidException(\sprintf(
+                'Invalid registry "%s" at "%s": registry creation was not completed (kv key "registry_creation_completed" is not true); the file is not a valid %s registry (corrupted, or left over from an interrupted create() call); remove the file and recreate the registry via %s::create().',
+                $name,
+                $ptf,
+                __NAMESPACE__,
+                self::class,
+            ));
+        }
+
         // INFO Проверка версии регистра
         $regVer = $kv->getInt('version');
         if (self::VERSION !== $regVer) {

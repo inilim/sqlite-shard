@@ -78,6 +78,12 @@ final class DiscoverTest extends TestCase
         } finally {
             $ipdo->close();
         }
+        $ipdo = new IPDOSQLite($cfg->ptfRegistry);
+        try {
+            $ipdo->exec('INSERT INTO kv (k, v) VALUES ({k}, {v}) ON CONFLICT(k) DO UPDATE SET v = {v}', ['k' => 'registry_creation_completed', 'v' => \json_encode(['value' => true])]);
+        } finally {
+            $ipdo->close();
+        }
     }
 
     // Для существующего корректного реестра возвращает Registry: тот же name,
@@ -470,6 +476,105 @@ final class DiscoverTest extends TestCase
             self::assertStringContainsString('kv', $e->getMessage());
             self::assertStringContainsString('shards', $e->getMessage());
         }
+    }
+
+    // Все таблицы и обязательные ключи присутствуют, но registry_creation_completed
+    // равен false (создание реестра не завершено) → RegistryInvalidException;
+    // сообщение содержит имя, путь, ключ и подсказку про Registry::create();
+    // значение ключа в файле не меняется.
+    public function testCreationNotCompletedThrowsRegistryInvalid(): void
+    {
+        $cfg = new CreateConfig(
+            baseDir: $this->tmpDir,
+            schemaSql: ['CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)'],
+            name: 'not-completed',
+        );
+        $this->fullRawRegistry($cfg);
+        $ipdo = new IPDOSQLite($cfg->ptfRegistry);
+        try {
+            $ipdo->exec('INSERT INTO kv (k, v) VALUES ({k}, {v}) ON CONFLICT(k) DO UPDATE SET v = {v}', ['k' => 'registry_creation_completed', 'v' => \json_encode(['value' => false])]);
+        } finally {
+            $ipdo->close();
+        }
+
+        try {
+            Registry::discover($this->tmpDir, 'not-completed');
+            self::fail('RegistryInvalidException expected');
+        } catch (RegistryInvalidException $e) {
+            $msg = $e->getMessage();
+            self::assertStringContainsString('not-completed', $msg);
+            self::assertStringContainsString($cfg->ptfRegistry, $msg);
+            self::assertStringContainsString('registry_creation_completed', $msg);
+            self::assertStringContainsString('Registry::create()', $msg);
+
+            $ipdo = new IPDOSQLite($cfg->ptfRegistry);
+            try {
+                $row = $ipdo->exec('SELECT v FROM kv WHERE k = {k}', ['k' => 'registry_creation_completed'], IPDOSQLite::FETCH_ONCE_NUM);
+            } finally {
+                $ipdo->close();
+            }
+            self::assertFalse(\json_decode((string)($row[0] ?? ''), true)['value'] ?? null);
+        }
+    }
+
+    // Ключ registry_creation_completed отсутствует в kv (таблицы и остальные
+    // ключи на месте) → RegistryInvalidException; сообщение содержит имя и ключ;
+    // ключ в файле не появляется.
+    public function testMissingCreationCompletedKeyThrowsRegistryInvalid(): void
+    {
+        $cfg = new CreateConfig(
+            baseDir: $this->tmpDir,
+            schemaSql: ['CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)'],
+            name: 'no-completed',
+        );
+        $this->fullRawRegistry($cfg);
+        $ipdo = new IPDOSQLite($cfg->ptfRegistry);
+        try {
+            $ipdo->exec('DELETE FROM kv WHERE k = {k}', ['k' => 'registry_creation_completed']);
+        } finally {
+            $ipdo->close();
+        }
+
+        try {
+            Registry::discover($this->tmpDir, 'no-completed');
+            self::fail('RegistryInvalidException expected');
+        } catch (RegistryInvalidException $e) {
+            self::assertStringContainsString('no-completed', $e->getMessage());
+            self::assertStringContainsString('registry_creation_completed', $e->getMessage());
+        }
+
+        $ipdo = new IPDOSQLite($cfg->ptfRegistry);
+        try {
+            $row = $ipdo->exec('SELECT v FROM kv WHERE k = {k}', ['k' => 'registry_creation_completed'], IPDOSQLite::FETCH_ONCE_NUM);
+        } finally {
+            $ipdo->close();
+        }
+        self::assertSame([], $row);
+    }
+
+    // Registry::create() завершает создание: registry_creation_completed = true,
+    // discover() открывает такой реестр без RegistryInvalidException.
+    public function testCreatedRegistryHasCreationCompletedTrue(): void
+    {
+        $cfg = new CreateConfig(
+            baseDir: $this->tmpDir,
+            schemaSql: ['CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)'],
+            name: 'completed',
+        );
+        $this->registerRegistry(Registry::create($cfg));
+
+        $ipdo = new IPDOSQLite($cfg->ptfRegistry);
+        try {
+            $row = $ipdo->exec('SELECT v FROM kv WHERE k = {k}', ['k' => 'registry_creation_completed'], IPDOSQLite::FETCH_ONCE_NUM);
+        } finally {
+            $ipdo->close();
+        }
+        self::assertTrue(\json_decode((string)($row[0] ?? ''), true)['value'] ?? null);
+
+        $discovered = Registry::discover($this->tmpDir, 'completed');
+        self::assertNotNull($discovered);
+        $this->registerRegistry($discovered);
+        self::assertSame('completed', $discovered->getName());
     }
 
     // Файл — не SQLite (случайные байты) → IPDOException, а не

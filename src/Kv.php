@@ -12,7 +12,7 @@ use Inilim\Tool\Obj;
 /**
  * @internal
  * 
- * @psalm-type TYPE_KEYS = 'schema_sql'|'created_at'|'rent_timeout'|'min_shards'|'name'|'version'|'shards_creation_lock'
+ * @psalm-type TYPE_KEYS = 'schema_sql'|'created_at'|'rent_timeout'|'min_shards'|'name'|'version'|'shards_creation_lock'|'registry_creation_completed'
  */
 final class Kv
 {

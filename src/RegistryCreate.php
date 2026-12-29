@@ -46,9 +46,9 @@ class RegistryCreate
                 }
 
                 $kv = \DIClass(Kv::class, [$ipdoReg]);
-                // TODO registry_creation_completed - для подтверждения что реестр создан полноценно | ???
                 foreach (
                     [
+                        'registry_creation_completed' => false,
                         'version'      => $version,
                         'shards_creation_lock' => null,
                         'name'         => $config->name,
@@ -78,6 +78,9 @@ class RegistryCreate
                 ->bindTo(null, Registry::class)($ipdoReg, $kv);
             /** @var Registry $registry */
             $registry->createNewShards($config->minShards);
+
+            // INFO Подтверждаем что реестр создан полноценно
+            $kv->set('registry_creation_completed', true);
 
             return $registry;
         } catch (\Throwable $e) {
