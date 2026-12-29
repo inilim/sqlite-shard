@@ -26,9 +26,9 @@ final class HelperService
     {
         Assert::directory($baseDir);
 
-        foreach (\DI(Finder::class)->in($baseDir)->files()->name('registry-*.sqlite') as $spl) {
+        foreach (\DIClass(Finder::class)->in($baseDir)->files()->name('registry-*.sqlite') as $spl) {
             $ptf = Path::normalize((string)$spl->getRealPath());
-            $ipdo = \DI(IPDOSQLite::class, [$ptf]);
+            $ipdo = \DIClass(IPDOSQLite::class, [$ptf]);
             yield [
                 'ptf' => $ptf,
                 'ipdo' => $ipdo,

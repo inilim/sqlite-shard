@@ -47,7 +47,7 @@ class CreateConfig
         Assert::directory($baseDir);
         $this->baseDir = Path::normalize($_baseDir);
         $this->schemaSql = \is_string($schemaSql) ? [$schemaSql] : $schemaSql;
-        $ipdoMem = \DI(IPDOSQLite::class, [':memory:']);
+        $ipdoMem = \DIClass(IPDOSQLite::class, [':memory:']);
         foreach ($this->schemaSql as $sql) {
             try {
                 $ipdoMem->exec($sql);

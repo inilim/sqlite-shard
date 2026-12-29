@@ -122,7 +122,7 @@ function bench_single(string $dir, string $vendorAutoload, int $threads, int $du
     // IPDOSQLite requires the file to exist before opening it.
     File::put($ptf, '');
 
-    $ipdo = \DI(IPDOSQLite::class, [$ptf]);
+    $ipdo = \DIClass(IPDOSQLite::class, [$ptf]);
     $ipdo->exec('CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)');
     $ipdo->setJournalMode($wal ? 'wal' : 'delete');
     $ipdo->close();

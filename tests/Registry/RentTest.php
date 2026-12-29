@@ -315,7 +315,7 @@ final class RentTest extends TestCase
     //
     // Причина: при прогоне в одном процессе с предыдущими тестами класса
     // (11 тестов × несколько открытых/закрытых PDO-соединений к SQLite,
-    // накопленный static state \DI()/Finder, error/exception-handler
+    // накопленный static state \DIClass()/Finder, error/exception-handler
     // PHPUnit, возможные opcache/xdebug) создание потока через
     // inilim/parallel / ext-parallel приводило к ACCESS_VIOLATION
     // (exit code -1073741819 / 0xC0000005) — жёсткому падению процесса
